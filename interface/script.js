@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = "/api";
 const SYNC_INTERVAL = 5000;
 
 let syncIntervalId = null;

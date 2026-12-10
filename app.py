@@ -1,5 +1,4 @@
-from flask import Flask, render_template, request, jsonify
-from flask_cors import CORS
+from flask import Flask, abort, jsonify, render_template, request, send_from_directory
 
 from models.compra import Compra
 from models.item import Item
@@ -17,8 +16,7 @@ from services.categorizar import obter_categoria_produto, CATEGORIAS_VALIDAS, pa
 from services.historico import carregar_compras, salvar_compra
 from services.comparacoes import comparar_compras
 
-app = Flask(__name__, template_folder='interface')
-CORS(app)
+app = Flask(__name__, template_folder='interface', static_folder=None)
 
 
 # ==========================================
@@ -30,6 +28,13 @@ def index():
     return render_template('index.html')
 
 
+@app.get('/static/<filename>')
+def static(filename):
+    if filename not in {'style.css', 'script.js'}:
+        abort(404)
+    return send_from_directory(app.template_folder, filename)
+
+
 # ==========================================
 # 📦 COMPRAS
 # ==========================================
@@ -39,14 +44,17 @@ def get_compras():
     try:
         compras = carregar_compras()
         return jsonify({'success': True, 'compras': compras})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    except Exception:
+        app.logger.exception('Falha ao processar a requisição')
+        return jsonify({'success': False, 'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @app.route('/api/compras', methods=['POST'])
 def create_compra():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({'success': False, 'error': 'Envie um objeto JSON válido'}), 400
 
         # 🔹 VALIDAÇÃO PRINCIPAL
         mercado = validar_mercado(data.get('mercado'))
@@ -58,8 +66,8 @@ def create_compra():
         # 🔹 ITENS
         itens = data.get('itens', [])
 
-        if not itens:
-            return jsonify({'success': False, 'error': 'A compra precisa ter itens'}), 400
+        if not isinstance(itens, list) or not itens or not all(isinstance(item, dict) for item in itens):
+            return jsonify({'success': False, 'error': 'Envie uma lista de itens da compra'}), 400
 
         for item_data in itens:
             produto = validar_produto(item_data.get('produto'))
@@ -84,8 +92,9 @@ def create_compra():
     except ValueError as e:
         return jsonify({'success': False, 'error': str(e)}), 400
 
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    except Exception:
+        app.logger.exception('Falha ao processar a requisição')
+        return jsonify({'success': False, 'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @app.route('/api/compras/<int:compra_id>', methods=['GET'])
@@ -98,8 +107,9 @@ def get_compra(compra_id):
 
         return jsonify({'success': False, 'error': 'Compra não encontrada'}), 404
 
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    except Exception:
+        app.logger.exception('Falha ao processar a requisição')
+        return jsonify({'success': False, 'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # ==========================================
@@ -109,14 +119,16 @@ def get_compra(compra_id):
 @app.route('/api/comparar', methods=['POST'])
 def comparar():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({'success': False, 'error': 'Envie um objeto JSON válido'}), 400
 
         id1 = data.get('compra1_id')
         id2 = data.get('compra2_id')
 
         compras = carregar_compras()
 
-        if not isinstance(id1, int) or not isinstance(id2, int):
+        if type(id1) is not int or type(id2) is not int:
             return jsonify({'success': False, 'error': 'IDs inválidos'}), 400
 
         if not (0 <= id1 < len(compras) and 0 <= id2 < len(compras)):
@@ -126,8 +138,9 @@ def comparar():
 
         return jsonify({'success': True, 'comparacao': resultado})
 
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    except Exception:
+        app.logger.exception('Falha ao processar a requisição')
+        return jsonify({'success': False, 'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # ==========================================
@@ -182,8 +195,9 @@ def get_dashboard():
             }
         })
 
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    except Exception:
+        app.logger.exception('Falha ao processar a requisição')
+        return jsonify({'success': False, 'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # ==========================================
@@ -200,4 +214,4 @@ def get_categorias():
 # ==========================================
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(host='127.0.0.1', port=5000)

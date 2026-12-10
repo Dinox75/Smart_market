@@ -79,14 +79,10 @@ O **Smart Market** é um projeto em Python criado para transformar compras de su
 
 ## 📷 Screenshots
 
-> Crie a pasta `assets/` e adicione imagens
-
-```md
 ![Dashboard](assets/dashboard.png)
 ![Registro](assets/registrar-compra.png)
 ![Histórico](assets/historico.png)
 ![Análise](assets/analise.png)
-```
 
 ---
 
@@ -114,7 +110,6 @@ SMART_MARKET/
 ├── services/
 ├── utils/
 ├── app.py
-├── index.html
 ├── main.py
 └── requirements.txt
 ```
@@ -202,12 +197,26 @@ pip install -r requirements.txt
 
 ### Rodar
 
+Modo terminal:
+
 ```bash
 python main.py
 ```
 
+Modo navegador:
+
 ```bash
 python app.py
+```
+
+Abra [http://127.0.0.1:5000](http://127.0.0.1:5000). Não abra `interface/index.html` diretamente: a página e a API são servidas pelo Flask. A interface carrega Chart.js e Font Awesome de CDNs.
+
+O app é um protótipo local, sem login. Não exponha o servidor à internet nem coloque dados pessoais no arquivo de histórico versionado. Antes de testar com dados próprios, guarde uma cópia de `data/compras.json` fora do repositório.
+
+### Testar
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
 ---
